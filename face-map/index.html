@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>FaceMap — nodal face mapping and comparison</title>
+<meta name="description" content="Map a face to 478 landmarks in detail, then compare it against a second photo node by node. Runs entirely in your browser." />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="wrap">
+
+  <header class="masthead">
+    <div class="brand">
+      <span class="mark" aria-hidden="true"></span>
+      <div>
+        <h1>FaceMap</h1>
+        <p>478-node face mapping and nodal comparison</p>
+      </div>
+    </div>
+    <p class="engine" id="engine-status" aria-live="polite">engine idle</p>
+  </header>
+
+  <section class="stage">
+
+    <article class="panel">
+      <div class="panel-head">
+        <h2><span class="step">1</span> Reference face</h2>
+        <span class="pill" id="state-a" aria-live="polite">empty</span>
+      </div>
+      <div class="drop" id="drop-a" role="button" tabindex="0" aria-label="Upload the reference face">
+        <input type="file" id="file-a" accept="image/*" hidden />
+        <span class="drop-title">Drop a face photo</span>
+        <span class="drop-sub">or click to browse · JPG, PNG, WebP</span>
+      </div>
+      <div class="viewer" id="viewer-a" hidden>
+        <canvas id="canvas-a"></canvas>
+        <button type="button" class="link-btn" id="replace-a">replace</button>
+      </div>
+      <dl class="metrics" id="metrics-a" hidden></dl>
+    </article>
+
+    <article class="panel">
+      <div class="panel-head">
+        <h2><span class="step">2</span> Face to compare</h2>
+        <span class="pill" id="state-b" aria-live="polite">waiting for step 1</span>
+      </div>
+      <div class="drop" id="drop-b" role="button" tabindex="0" aria-label="Upload the face to compare" aria-disabled="true">
+        <input type="file" id="file-b" accept="image/*" hidden />
+        <span class="drop-title">Drop the second face</span>
+        <span class="drop-sub">unlocks once the reference is mapped</span>
+      </div>
+      <div class="viewer" id="viewer-b" hidden>
+        <canvas id="canvas-b"></canvas>
+        <button type="button" class="link-btn" id="replace-b">replace</button>
+      </div>
+      <dl class="metrics" id="metrics-b" hidden></dl>
+    </article>
+
+  </section>
+
+  <section class="result" id="result" hidden>
+    <div class="result-head">
+      <div class="score">
+        <span class="score-value" id="score-value">—</span>
+        <span class="score-label">mesh agreement</span>
+      </div>
+      <div class="verdict-box">
+        <p class="verdict" id="verdict"></p>
+        <ul class="counts">
+          <li><i class="sw match"></i><b id="count-match">0</b> lined up</li>
+          <li><i class="sw close"></i><b id="count-close">0</b> close</li>
+          <li><i class="sw miss"></i><b id="count-miss">0</b> didn't line up</li>
+        </ul>
+      </div>
+      <div class="controls">
+        <label class="slider" for="tolerance">
+          <span>Match tolerance <output id="tol-out">2.0%</output></span>
+          <input type="range" id="tolerance" min="0.5" max="10" step="0.5" value="2" />
+        </label>
+        <label class="check"><input type="checkbox" id="opt-vectors" checked /> Displacement lines</label>
+        <label class="check"><input type="checkbox" id="opt-mesh" checked /> Mesh</label>
+      </div>
+    </div>
+
+    <figure class="map-figure">
+      <canvas id="canvas-map"></canvas>
+      <figcaption>
+        <span class="legend"><i class="sw match"></i>lined up</span>
+        <span class="legend"><i class="sw close"></i>close</span>
+        <span class="legend"><i class="sw miss"></i>didn't line up</span>
+        <span class="readout" id="node-readout">hover the map to inspect a single node</span>
+      </figcaption>
+    </figure>
+
+    <div class="breakdown">
+      <table class="regions">
+        <caption>Region breakdown</caption>
+        <thead>
+          <tr><th scope="col">Region</th><th scope="col">Nodes</th><th scope="col">Lined up</th><th scope="col">Mean drift</th></tr>
+        </thead>
+        <tbody id="regions-body"></tbody>
+      </table>
+      <div class="worst">
+        <h3>Widest gaps</h3>
+        <ol id="worst-list"></ol>
+      </div>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <p>Landmarks come from a face mesh model (MediaPipe, Apache-2.0) running in this page. Your photos are never uploaded: they are decoded and measured in the browser and dropped when you close the tab — the engine's vendor may report anonymous performance metrics, as described in <code>vendor/vision/NOTICE</code>. The comparison fits the two meshes together in 3D and measures what is left over, so it shows you <em>where</em> two faces differ, not <em>who</em> someone is. Two photos of one person at different angles or expressions can score low, and two different people can score high. Read the node map, not the number.</p>
+  </footer>
+
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
