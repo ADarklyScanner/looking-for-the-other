@@ -5,6 +5,8 @@
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>FaceMap — nodal face mapping and comparison</title>
 <meta name="description" content="Map a face to 478 landmarks in detail, then compare it against a second photo node by node. Runs entirely in your browser." />
+<meta name="theme-color" content="#070a0f" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23070a0f'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%234fd1ff' stroke-width='1.4' opacity='.55'/%3E%3Ccircle cx='16' cy='11' r='1.6' fill='%234fd1ff'/%3E%3Ccircle cx='11.5' cy='19' r='1.6' fill='%234fd1ff'/%3E%3Ccircle cx='20.5' cy='19' r='1.6' fill='%234fd1ff'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -21,6 +23,29 @@
     <p class="engine" id="engine-status" aria-live="polite">engine idle</p>
   </header>
 
+  <p class="lede">
+    Drop in one photo to map a face node by node, then a second to see exactly which nodes line up.
+    Everything is measured in this page — no photo is ever uploaded.
+  </p>
+
+  <ol class="flow" id="flow">
+    <li>
+      <span class="flow-num">1</span>
+      <b>Map</b>
+      <span>468 mesh nodes plus 10 iris points on the largest face in the photo.</span>
+    </li>
+    <li>
+      <span class="flow-num">2</span>
+      <b>Align</b>
+      <span>The second mesh is fitted onto the first in 3D, so head angle and size drop out.</span>
+    </li>
+    <li>
+      <span class="flow-num">3</span>
+      <b>Compare</b>
+      <span>Every node scored and coloured, with a region-by-region breakdown.</span>
+    </li>
+  </ol>
+
   <section class="stage">
 
     <article class="panel">
@@ -30,6 +55,17 @@
       </div>
       <div class="drop" id="drop-a" role="button" tabindex="0" aria-label="Upload the reference face">
         <input type="file" id="file-a" accept="image/*" hidden />
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.5 8.5V6a2.5 2.5 0 0 1 2.5-2.5h2.5" />
+            <path d="M15.5 3.5H18A2.5 2.5 0 0 1 20.5 6v2.5" />
+            <path d="M20.5 15.5V18a2.5 2.5 0 0 1-2.5 2.5h-2.5" />
+            <path d="M8.5 20.5H6A2.5 2.5 0 0 1 3.5 18v-2.5" />
+            <path d="M9 10.5v.6" />
+            <path d="M15 10.5v.6" />
+            <path d="M9.4 15.2c1.6 1.1 3.6 1.1 5.2 0" />
+          </svg>
+        </span>
         <span class="drop-title">Drop a face photo</span>
         <span class="drop-sub">or click to browse · JPG, PNG, WebP</span>
       </div>
@@ -47,6 +83,13 @@
       </div>
       <div class="drop" id="drop-b" role="button" tabindex="0" aria-label="Upload the face to compare" aria-disabled="true">
         <input type="file" id="file-b" accept="image/*" hidden />
+        <span class="drop-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="9.5" cy="12" r="5.5" />
+            <path d="M15.2 8.6a5.5 5.5 0 0 1 0 6.8" />
+            <path d="M18 6.5a9 9 0 0 1 0 11" />
+          </svg>
+        </span>
         <span class="drop-title">Drop the second face</span>
         <span class="drop-sub">unlocks once the reference is mapped</span>
       </div>
@@ -61,25 +104,29 @@
 
   <section class="result" id="result" hidden>
     <div class="result-head">
-      <div class="score">
-        <span class="score-value" id="score-value">—</span>
-        <span class="score-label">mesh agreement</span>
+      <div class="scorecard">
+        <div class="gauge" id="gauge" style="--value: 0">
+          <span class="score-value" id="score-value">—</span>
+        </div>
+        <div class="score-meta">
+          <span class="score-label">mesh agreement</span>
+          <p class="verdict" id="verdict"></p>
+          <ul class="counts">
+            <li><i class="sw match"></i><b id="count-match">0</b> lined up</li>
+            <li><i class="sw close"></i><b id="count-close">0</b> close</li>
+            <li><i class="sw miss"></i><b id="count-miss">0</b> didn't line up</li>
+          </ul>
+        </div>
       </div>
-      <div class="verdict-box">
-        <p class="verdict" id="verdict"></p>
-        <ul class="counts">
-          <li><i class="sw match"></i><b id="count-match">0</b> lined up</li>
-          <li><i class="sw close"></i><b id="count-close">0</b> close</li>
-          <li><i class="sw miss"></i><b id="count-miss">0</b> didn't line up</li>
-        </ul>
-      </div>
-      <div class="controls">
+      <div class="settings">
         <label class="slider" for="tolerance">
           <span>Match tolerance <output id="tol-out">2.0%</output></span>
           <input type="range" id="tolerance" min="0.5" max="10" step="0.5" value="2" />
         </label>
-        <label class="check"><input type="checkbox" id="opt-vectors" checked /> Displacement lines</label>
-        <label class="check"><input type="checkbox" id="opt-mesh" checked /> Mesh</label>
+        <div class="toggles">
+          <label class="check"><input type="checkbox" id="opt-vectors" checked /> Displacement lines</label>
+          <label class="check"><input type="checkbox" id="opt-mesh" checked /> Mesh</label>
+        </div>
       </div>
     </div>
 
@@ -94,13 +141,15 @@
     </figure>
 
     <div class="breakdown">
-      <table class="regions">
-        <caption>Region breakdown</caption>
-        <thead>
-          <tr><th scope="col">Region</th><th scope="col">Nodes</th><th scope="col">Lined up</th><th scope="col">Mean drift</th></tr>
-        </thead>
-        <tbody id="regions-body"></tbody>
-      </table>
+      <div class="table-wrap">
+        <table class="regions">
+          <caption>Region breakdown</caption>
+          <thead>
+            <tr><th scope="col">Region</th><th scope="col">Nodes</th><th scope="col">Lined up</th><th scope="col">Mean drift</th></tr>
+          </thead>
+          <tbody id="regions-body"></tbody>
+        </table>
+      </div>
       <div class="worst">
         <h3>Widest gaps</h3>
         <ol id="worst-list"></ol>
@@ -109,6 +158,7 @@
   </section>
 
   <footer class="foot">
+    <h2>What this does — and doesn't — tell you</h2>
     <p>Landmarks come from a face mesh model (MediaPipe, Apache-2.0) running in this page. Your photos are never uploaded: they are decoded and measured in the browser and dropped when you close the tab — the engine's vendor may report anonymous performance metrics, as described in <code>vendor/vision/NOTICE</code>. The comparison fits the two meshes together in 3D and measures what is left over, so it shows you <em>where</em> two faces differ, not <em>who</em> someone is. Two photos of one person at different angles or expressions can score low, and two different people can score high. Read the node map, not the number.</p>
   </footer>
 

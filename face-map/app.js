@@ -187,6 +187,12 @@ function verdictFor(similarity) {
   return 'The meshes barely line up anywhere.';
 }
 
+function band(value) {
+  if (value >= 50) return 'good';
+  if (value >= 20) return 'mid';
+  return 'low';
+}
+
 function drawMap() {
   const geometry = drawNodeMap($('canvas-map'), state.a.image.source, state.comparison.nodes, {
     tesselation: FaceLandmarker.FACE_LANDMARKS_TESSELATION || [],
@@ -199,6 +205,7 @@ function drawMap() {
 function renderResult() {
   const result = state.comparison;
   $('result').hidden = false;
+  $('gauge').style.setProperty('--value', result.similarity.toFixed(1));
   $('score-value').textContent = `${result.similarity.toFixed(1)}%`;
   $('count-match').textContent = result.matched;
   $('count-close').textContent = result.close;
@@ -208,21 +215,27 @@ function renderResult() {
   drawMap();
 
   $('regions-body').innerHTML = regionStats(result.scored, REGIONS)
-    .map(
-      (region) => `<tr>
+    .map((region) => {
+      const pct = Math.round((region.matched / (region.nodes || 1)) * 100);
+      return `<tr>
         <td>${region.name}</td>
         <td>${region.nodes}</td>
-        <td>${Math.round((region.matched / (region.nodes || 1)) * 100)}%</td>
+        <td class="bar-cell"><span class="bar-line"><span class="bar"><i data-band="${band(pct)}" style="width:${pct}%"></i></span>${pct}%</span></td>
         <td>${(region.mean * 100).toFixed(1)}%</td>
-      </tr>`,
-    )
+      </tr>`;
+    })
     .join('');
 
   const worst = [...result.scored].sort((x, y) => y.distance - x.distance).slice(0, 8);
+  const peak = worst[0] ? worst[0].distance : 1;
   $('worst-list').innerHTML = worst
     .map(
-      (node) =>
-        `<li>node <b>${node.index}</b> · ${REGION_OF[node.index]} · <b>${(node.distance * 100).toFixed(1)}%</b></li>`,
+      (node, i) => `<li>
+        <span class="rank">${String(i + 1).padStart(2, '0')}</span>
+        <span class="wlabel">node ${node.index} <em>· ${REGION_OF[node.index]}</em></span>
+        <span class="wval">${(node.distance * 100).toFixed(1)}%</span>
+        <span class="wbar"><i style="width:${Math.max(6, (node.distance / peak) * 100).toFixed(1)}%"></i></span>
+      </li>`,
     )
     .join('');
 }
@@ -236,6 +249,7 @@ function refresh() {
     state.comparison = null;
     $('result').hidden = true;
   }
+  $('flow').hidden = Boolean(state.comparison);
 }
 
 /* ------------------------------------------------------------------ wiring */
